@@ -22,8 +22,8 @@ import (
 	"syscall"
 )
 
-func platformRun(f MainFunc, cfg Config) {
-	runInteractive(f, cfg)
+func platformRun(f MainFunc, cfg Config) error {
+	return runInteractive(f, cfg)
 }
 
 func getTerminalSignals() []os.Signal {

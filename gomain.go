@@ -40,22 +40,24 @@ type Config struct {
 	DebugSensitive     bool
 }
 
-// Run runs the given [MainFunc] with the given [Config]. It handles signals and logging. It is the main entry point for a gomain program.
+// Run runs the given [MainFunc] with the given [Config]. It handles signals and logging. It is the main entry point for a gomain program. If the [MainFunc] or the [Config] Command fails, it exits the process with code 1, so defers in the caller do not run.
 func Run(f MainFunc, cfg Config) {
-	platformRun(f, cfg)
+	if err := platformRun(f, cfg); err != nil {
+		os.Exit(1)
+	}
 }
 
-func runInteractive(f MainFunc, cfg Config) {
+func runInteractive(f MainFunc, cfg Config) error {
 	sigCh := make(chan os.Signal, 1)
 	signal.Notify(sigCh, getTerminalSignals()...)
 	defer func() {
 		signal.Stop(sigCh)
 		close(sigCh)
 	}()
-	runInteractiveInternal(f, sigCh, cfg)
+	return runInteractiveInternal(f, sigCh, cfg)
 }
 
-func runInteractiveInternal(f MainFunc, sigCh chan os.Signal, cfg Config) {
+func runInteractiveInternal(f MainFunc, sigCh chan os.Signal, cfg Config) error {
 	mainErrCh := make(chan error, 1)
 
 	mc := internal.NewRunCtx()
@@ -70,12 +72,14 @@ func runInteractiveInternal(f MainFunc, sigCh chan os.Signal, cfg Config) {
 		select {
 		case err := <-mainErrCh:
 			handleError(err)
-			return
+			return err
 		case sig := <-sigCh:
 			if handleSignal(sig, cfg) {
 				signal.Stop(sigCh)
 				mc.Kill()
-				return
+				err := <-mainErrCh
+				handleError(err)
+				return err
 			}
 		}
 	}
