@@ -33,6 +33,10 @@ func runServer(wait func()) error {
 
 ```
 
+On a terminal signal, `gomain.Run` waits for `runServer` to return, so the
+server can finish shutting down. A second signal ends the process at once. If
+`runServer` returns an error, `gomain.Run` logs it and exits with code 1.
+
 ## Debug Dump
 
 Applications that opt in via `gomain.Config{Debug: true}` can trigger an

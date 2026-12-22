@@ -37,7 +37,7 @@ const (
 	errorCodeNotRunningAsService = 3
 )
 
-func platformRun(f MainFunc, cfg Config) {
+func platformRun(f MainFunc, cfg Config) error {
 	svcMode, err := svc.IsWindowsService()
 	if err != nil {
 		slog.With(err).Error("failed to determine if we are running in service")
@@ -45,16 +45,15 @@ func platformRun(f MainFunc, cfg Config) {
 	}
 	if svcMode {
 		runService(f, cfg.ServiceName, false)
-	} else {
-		if cfg.Command != "" {
-			serviceControl(f, cfg)
-		} else {
-			runInteractive(f, cfg)
-		}
+		return nil
 	}
+	if cfg.Command != "" {
+		return serviceControl(f, cfg)
+	}
+	return runInteractive(f, cfg)
 }
 
-func serviceControl(f MainFunc, cfg Config) {
+func serviceControl(f MainFunc, cfg Config) error {
 	var err error
 	svcName := cfg.ServiceName
 	description := cfg.ServiceDescription
@@ -63,7 +62,7 @@ func serviceControl(f MainFunc, cfg Config) {
 	switch strings.ToLower(cmd) {
 	case "debug":
 		runService(f, svcName, true)
-		return
+		return nil
 	case "install":
 		err = installService(svcName, description)
 	case "remove":
@@ -80,6 +79,7 @@ func serviceControl(f MainFunc, cfg Config) {
 		usage(fmt.Sprintf("invalid command %s", cmd))
 	}
 	handleError(err)
+	return err
 }
 
 func usage(errmsg string) {

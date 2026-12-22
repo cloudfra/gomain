@@ -186,12 +186,12 @@ func TestRunInteractiveAllSignals(t *testing.T) {
 			signal := signal
 			t.Run(fmt.Sprintf("%s - %s", mainName, signal), func(t *testing.T) {
 				t.Parallel()
-				runInteractive(mainFunc, Config{})
+				checkMainErr(t, mainName, runInteractive(mainFunc, Config{}))
 			})
 
 			t.Run(fmt.Sprintf("%s - %s", mainName, signal), func(t *testing.T) {
 				t.Parallel()
-				Run(mainFunc, Config{})
+				checkMainErr(t, mainName, platformRun(mainFunc, Config{}))
 			})
 		}
 	}

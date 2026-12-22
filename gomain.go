@@ -40,9 +40,11 @@ type Config struct {
 	DebugSensitive     bool
 }
 
-// Run runs the given [MainFunc] with the given [Config]. It handles signals and logging. It is the main entry point for a gomain program.
+// Run runs the given [MainFunc] with the given [Config]. It handles signals and logging. It is the main entry point for a gomain program. If the [MainFunc] or the [Config] Command fails, it exits the process with code 1, so defers in the caller do not run.
 func Run(f MainFunc, cfg Config) {
-	platformRun(f, cfg)
+	if err := platformRun(f, cfg); err != nil {
+		os.Exit(1)
+	}
 }
 
 func runInteractive(f MainFunc, cfg Config) error {
