@@ -40,7 +40,9 @@ func TestRunInteractiveInternalKeepsRunningAfterNonTerminalSignal(t *testing.T) 
 
 	internalDone := make(chan struct{})
 	go func() {
-		runInteractiveInternal(mainFunc, sigCh, Config{})
+		if err := runInteractiveInternal(mainFunc, sigCh, Config{}); err != nil {
+			t.Errorf("runInteractiveInternal() failed, %s", err)
+		}
 		close(internalDone)
 	}()
 

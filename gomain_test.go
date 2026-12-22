@@ -17,6 +17,7 @@ package gomain
 import (
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"syscall"
 	"testing"
@@ -54,6 +55,14 @@ func getAllMainFuncs() map[string]MainFunc {
 		mains[k] = v
 	}
 	return mains
+}
+
+// checkMainErr checks that err is what the test MainFunc called mainName returns.
+func checkMainErr(t *testing.T, mainName string, err error) {
+	t.Helper()
+	if want := strings.Contains(mainName, "Fail"); (err != nil) != want {
+		t.Errorf("%s returned error %v, want an error: %t", mainName, err, want)
+	}
 }
 
 func TestGetTerminalSignalsBaseDoesNotRegisterUncatchableSignals(t *testing.T) {
@@ -113,7 +122,7 @@ func TestRunInteractiveInternal(t *testing.T) {
 					}
 				}()
 
-				runInteractiveInternal(mainFunc, sigCh, Config{})
+				checkMainErr(t, mainName, runInteractiveInternal(mainFunc, sigCh, Config{}))
 			})
 		}
 	}
@@ -164,7 +173,7 @@ func TestRunInteractiveInternalAllSignals(t *testing.T) {
 					m.Unlock()
 				}()
 
-				runInteractiveInternal(mainFunc, sigCh, Config{})
+				checkMainErr(t, mainName, runInteractiveInternal(mainFunc, sigCh, Config{}))
 			})
 		}
 	}
